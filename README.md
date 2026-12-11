@@ -2,6 +2,8 @@
 
 Can a five-number execution trace improve the number of correct Python outputs per minute? This is a synthetic pilot on Qwen4-35B-A3B. No trained adapter is claimed.
 
+[Read the 100-pair baseline](RESULTS.md) · [Inspect the raw responses](constrained.jsonl)
+
 ## Generate and check data
 
 ```sh
@@ -36,3 +38,11 @@ python3 train.py --smoke --arm trace --out runs/cpu-trace
 The smoke tests used PyTorch 2.11.0, Transformers 5.27.1 and PEFT 0.22.0. The experimental full path requires bitsandbytes, a compatible GPU and the pinned Hugging Face weights. GPU fit and quantization support remain unverified. The [weight index](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json) lists about 114 GB before quantization. Some large embeddings may stay unquantized. A 48 GB card is a candidate only.
 
 The proposed pilot targets the final attention layer's query and value projections, following the [Pi adapter configuration](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Pi-LoRA/blob/main/adapter_config.json). The two runs share rank 8, order, learning rate, and example count. Trace targets contain more supervised tokens. Compare each adapter on both prompt styles against the identical unadapted training checkpoint on the same hardware. The local GGUF study alone cannot serve as the control for a different quantization.
+
+## External benchmark boundary
+
+`python3 check_holdout.py` fetches the [CRUXEval dataset](https://github.com/facebookresearch/cruxeval) and checks a pinned digest, 800 unique IDs and exact code overlap with the generated training data. No exact duplicates were found. This does not rule out pretraining contamination or similar programs. The Python expressions in this dataset are never executed by this check. No CRUXEval accuracy result is claimed. Its outputs include lists, strings and tuples, so the two-digit grammar must be removed before running that evaluation.
+
+## Why two scores?
+
+For the first development example the trace response ended in the right integer after predicting the wrong first four values. Counting only the final answer hides this failure. `python3 controls.py` checks the whole prefix at each step and compares against simple post-hoc guesses. The uniform guess uses the known range from zero through modulus minus one. Its expected count is the sum of reciprocal moduli. This is a diagnostic, not a statistical significance test.
