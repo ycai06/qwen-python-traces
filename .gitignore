@@ -1,0 +1,12 @@
+.deps/
+.cache/
+.venv/
+__pycache__/
+*.log
+data/
+omit.txt
+*.pt
+*.safetensors
+runs/
+.env*
+.ruff_cache/
