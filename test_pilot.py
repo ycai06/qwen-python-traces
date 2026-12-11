@@ -26,3 +26,18 @@ class Checks(unittest.TestCase):
         self.assertEqual(grade(r), (True, True, False))
         r["stop"] = "length"
         self.assertEqual(grade(r), (False, False, False))
+
+
+class TraceCheck(unittest.TestCase):
+    def test_all_intermediate_values(self):
+        # Instrument only the generator's own code, never a model response.
+        for split, count in [("train", 1024), ("dev", 100), ("test", 200)]:
+            for row in examples(split, count):
+                seen = []
+                source = row["code"].replace(
+                    "    return b", "        observe(b)\n    return b"
+                )
+                scope = {"__builtins__": {}, "observe": seen.append}
+                exec(source, scope)
+                self.assertEqual(scope["f"](), row["answer"])
+                self.assertEqual(seen, row["trace"])

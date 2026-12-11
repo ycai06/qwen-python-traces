@@ -20,3 +20,16 @@ python3 controls.py
 ```
 
 The [exploratory responses](pilot.jsonl) and [constrained records](constrained.jsonl) are from one RTX 5080 with CPU expert offload, Qwen4-35B-A3B UD-Q4_K_XL and llama.cpp build 1579b02 using the [study server](https://github.com/ycai06/qwen-serving-study/tree/fb878c73f15b2db9f4fdec2bd68e7b65097e39c7) in stock mode. All constrained requests reported zero cached tokens. Times cover sequential local HTTP requests after warmup, excluding model load. The initial exploratory process was interrupted after 40 saved responses. The runner now caps this arm at 20 pairs. Only development examples were evaluated.
+
+## Worked example diagnostic
+
+On the first 20 shuffled development IDs, add one example from the same training family and clarify that the initial value is excluded. The grammar, generation limits and request order stay fixed. This was a post-hoc prompt change following inspection of these development cases.
+
+| Arm | Original correct | With example | First update correct with example |
+|---|---:|---:|---:|
+| Direct | 1/20 | 0/20 | N/A |
+| Trace | 2/20 | 4/20 | 0/20 |
+
+No complete trace matched in either condition. Four correct final answers with wrong intermediate values offer weak evidence for learning the computation. Before training on five iterations, check one assignment in isolation and compare unconstrained reasoning with an adequate output budget. No weights changed.
+
+Replay with `python3 compare.py`. To regenerate the [worked responses](worked.jsonl), use `python3 pilot.py --worked` in a fresh output directory containing the scripts and no prior response file. The independent trace test instruments only generator-owned code and verifies all 6,620 intermediate values.

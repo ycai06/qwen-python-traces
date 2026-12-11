@@ -50,7 +50,20 @@ def prompt(row, arm):
     return "What does f() return in Python? " + instruction + "\n" + row["code"]
 
 
-def run(constrained=False):
+def worked_prompt(row, arm):
+    demo = list(examples("train", 4))[row["family"]]
+    values = ",".join(map(str, demo["trace"]))
+    return (
+        "Use the OLD a and b for the entire right side. Record b only AFTER each assignment. "
+        "Exclude the starting b.\nWorked example:\n"
+        + demo["code"]
+        + f"\nUpdated b values: {values}\nReturn: {demo['answer']}\nNow solve this one.\n"
+        + prompt(row, arm)
+    )
+
+
+def run(constrained=False, worked=False):
+    constrained = constrained or worked
     root = Path(__file__).resolve().parents[1] / "qwen-serving-study"
     sys.path.insert(0, str(root))
     from checkpoint_bench import post, server
@@ -59,7 +72,13 @@ def run(constrained=False):
         root / ".work/build/bin/llama-server",
         Path(os.environ["QWEN_GGUF"]),
         "stock-512",
-        Path("constrained.log" if constrained else "local.log"),
+        Path(
+            "worked.log"
+            if worked
+            else "constrained.log"
+            if constrained
+            else "local.log"
+        ),
     ) as (url, _):
 
         def query(text, arm=None):
@@ -86,11 +105,18 @@ def run(constrained=False):
         query("Reply with 1.")
         rows = list(examples("dev", 100))
         random.Random(11).shuffle(rows)
-        with open("constrained.jsonl" if constrained else "pilot.jsonl", "x") as out:
-            for i, row in enumerate(rows if constrained else rows[:20]):
+        with open(
+            "worked.jsonl"
+            if worked
+            else "constrained.jsonl"
+            if constrained
+            else "pilot.jsonl",
+            "x",
+        ) as out:
+            for i, row in enumerate(rows if constrained and not worked else rows[:20]):
                 for arm in ["direct", "trace"] if i % 2 == 0 else ["trace", "direct"]:
                     t = time.perf_counter()
-                    result = query(prompt(row, arm), arm)
+                    result = query((worked_prompt if worked else prompt)(row, arm), arm)
                     elapsed = time.perf_counter() - t
                     choice = result["choices"][0]
                     text = choice["message"]["content"] or ""
@@ -111,4 +137,4 @@ def run(constrained=False):
 
 
 if __name__ == "__main__":
-    run("--constrained" in sys.argv)
+    run("--constrained" in sys.argv, "--worked" in sys.argv)
