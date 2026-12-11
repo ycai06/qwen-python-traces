@@ -22,3 +22,17 @@ python3 score.py constrained.jsonl
 ```
 
 The exploratory prompt check uses 20 pairs. The constrained follow-up uses all 100 development programs, including those 20, with a fixed output grammar per arm. Both use greedy decoding and a 64-token limit. Order alternates by pair. A cutoff receives no credit. A correct final line and an exact execution trace are scored independently. The grammar restricts answers to one or two digits, so this measures performance with known output structure. No general Python benchmark result follows.
+
+## Adapter training status
+
+The CPU check uses a random one-layer Qwen4 MoE with byte inputs to test prompt masking, backpropagation, gradient clipping, adapter updates and serialization. Its losses are **not** performance measurements of the pretrained model.
+
+```sh
+python3 prepare.py
+python3 train.py --smoke --arm direct --out runs/cpu-direct
+python3 train.py --smoke --arm trace --out runs/cpu-trace
+```
+
+The smoke tests used PyTorch 2.11.0, Transformers 5.27.1 and PEFT 0.22.0. The experimental full path requires bitsandbytes, a compatible GPU and the pinned Hugging Face weights. GPU fit and quantization support remain unverified. The [weight index](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json) lists about 114 GB before quantization. Some large embeddings may stay unquantized. A 48 GB card is a candidate only.
+
+The proposed pilot targets the final attention layer's query and value projections, following the [Pi adapter configuration](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Pi-LoRA/blob/main/adapter_config.json). The two runs share rank 8, order, learning rate, and example count. Trace targets contain more supervised tokens. Compare each adapter on both prompt styles against the identical unadapted training checkpoint on the same hardware. The local GGUF study alone cannot serve as the control for a different quantization.

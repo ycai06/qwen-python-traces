@@ -1,7 +1,10 @@
 """Strict format score and answer score are intentionally separate."""
 
-import json, re, sys
+import json
+import re
+import sys
 from collections import defaultdict
+
 from pilot import examples
 
 

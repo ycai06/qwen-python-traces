@@ -1,6 +1,10 @@
 """Run locally on paired programs. Only generator-owned integer operations are executed."""
 
-import json, random, re, time, sys, os
+import json
+import os
+import random
+import sys
+import time
 from pathlib import Path
 
 
@@ -49,7 +53,7 @@ def prompt(row, arm):
 def run(constrained=False):
     root = Path(__file__).resolve().parents[1] / "qwen-serving-study"
     sys.path.insert(0, str(root))
-    from checkpoint_bench import server, post
+    from checkpoint_bench import post, server
 
     with server(
         root / ".work/build/bin/llama-server",

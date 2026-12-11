@@ -1,6 +1,7 @@
-from pilot import examples, prompt
 import json
 from pathlib import Path
+
+from pilot import examples, prompt
 
 
 def prepare():
