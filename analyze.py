@@ -1,0 +1,97 @@
+"""Replay a complete study. No generated text is executed."""
+
+import json
+import math
+import re
+from collections import defaultdict
+
+from study import schedule, validate
+
+ANSWER = re.compile(r"ANSWER: *([0-9]{1,4})")
+TRACE = re.compile(r"TRACE: *([0-9]{1,4}(?: *, *[0-9]{1,4}){4})")
+
+
+def grade(record, row):
+    arm = record["arm"]
+    lines = record["output"].strip().splitlines() if record["stop"] == "stop" else []
+    answer = ANSWER.fullmatch(lines[-1].strip()) if lines else None
+    trace = (
+        TRACE.fullmatch(lines[-2].strip())
+        if arm == "table" and len(lines) > 1
+        else None
+    )
+    values = list(map(int, trace[1].split(","))) if trace else []
+    target = row["trace"][0] if arm == "single" else row["answer"]
+    correct = bool(answer and int(answer[1]) == target)
+    result = {
+        "correct": int(correct),
+        "parsed": int(bool(answer)),
+        "cutoff": int(record["stop"] == "length"),
+        "reasoning": int(record["reasoning_present"]),
+        "tokens": record["usage"]["completion_tokens"],
+        "seconds": record["seconds"],
+    }
+    if arm == "table":
+        result.update(
+            trace_parsed=int(bool(values)),
+            joint=int(correct and values == row["trace"]),
+        )
+        for i in range(1, 6):
+            result[f"prefix_{i}"] = int(values[:i] == row["trace"][:i])
+    return result
+
+
+def paired(left, right):
+    if left.keys() != right.keys() or not left:
+        raise ValueError("Expected matched programs")
+    wins = sum(right[k]["correct"] > left[k]["correct"] for k in left)
+    losses = sum(right[k]["correct"] < left[k]["correct"] for k in left)
+    n = wins + losses
+    probability = min(
+        1, 2 * sum(math.comb(n, i) for i in range(min(wins, losses) + 1)) / 2**n
+    )
+    return {
+        "table_only": wins,
+        "direct_only": losses,
+        "delta_pp": round(100 * (wins - losses) / len(left), 3),
+        "exact_mcnemar_p": round(probability, 8),
+    }
+
+
+def analyze(args):
+    records = args.path.read_text().splitlines()
+    jobs = list(schedule(args.split, args.count, args.arms))
+    if len(records) != len(jobs):
+        raise ValueError(f"Expected {len(jobs)} responses, found {len(records)}")
+    groups = defaultdict(dict)
+    families = {}
+    for line, (row, arm) in zip(records, jobs):
+        record = json.loads(line)
+        validate(record, row, arm, args.model, args.run)
+        groups[arm][row["id"]] = grade(record, row)
+        families[row["id"]] = row["family"]
+    report = {}
+    for arm, items in groups.items():
+        totals = {
+            key: sum(r[key] for r in items.values())
+            for key in next(iter(items.values()))
+        }
+        totals["correct_per_minute"] = round(
+            60 * totals["correct"] / totals["seconds"], 3
+        )
+        totals["seconds"] = round(totals["seconds"], 3)
+        totals["correct_by_family"] = [
+            sum(v["correct"] for k, v in items.items() if families[k] == f)
+            for f in range(4)
+        ]
+        totals["count"] = len(items)
+        report[arm] = totals
+    if {"direct", "table"} <= groups.keys():
+        report["paired"] = paired(groups["direct"], groups["table"])
+    return report
+
+
+if __name__ == "__main__":
+    from study import parse_args
+
+    print(json.dumps(analyze(parse_args(__doc__)), indent=2, sort_keys=True))

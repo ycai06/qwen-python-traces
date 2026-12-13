@@ -1,0 +1,160 @@
+"""Run counterbalanced, resumable llama.cpp experiments on generated programs."""
+
+import argparse
+import hashlib
+import json
+import math
+import random
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+from pilot import examples
+
+LIMITS = {"single": 384, "direct": 1024, "table": 1024}
+
+
+def schedule(split, count, arms):
+    # Shuffle within families, then take equal numbers from each family.
+    rng = random.Random(2026)
+    pools = [[] for _ in range(4)]
+    for row in examples(split, {"dev": 100, "test": 200}[split]):
+        pools[row["family"]].append(row)
+    for pool in pools:
+        rng.shuffle(pool)
+    if count % 4 or not 0 < count <= 4 * len(pools[0]):
+        raise ValueError("Choose a positive multiple of four within the split")
+    for block in range(count // 4):
+        order = list(range(4))
+        rng.shuffle(order)
+        for family in order:
+            offset = (block + family) % len(arms)
+            for arm in arms[offset:] + arms[:offset]:
+                yield pools[family][block], arm
+
+
+def payload(row, arm, model):
+    code = row["code"]
+    if arm == "single":
+        code = code.replace("    return b", "        return b")
+    instruction = {
+        "single": "Compute the single update. Show the arithmetic briefly.",
+        "direct": "Solve briefly in your preferred way.",
+        "table": (
+            "Use a compact table with one row per iteration: x | old a | old b | "
+            "arithmetic before modulo | new b. Use Python remainders. "
+            "After the table write TRACE: n,n,n,n,n on its own line, replacing "
+            "each n with the corresponding new b in order."
+        ),
+    }[arm]
+    text = (
+        "What does f() return in Python? "
+        + instruction
+        + " End with a line of the form ANSWER: n replacing n with the final integer. "
+        "Use plain text without Markdown.\n" + code
+    )
+    return {
+        "model": model,
+        "messages": [{"role": "user", "content": text}],
+        "temperature": 0,
+        "seed": 42,
+        "cache_prompt": False,
+        "max_tokens": LIMITS[arm],
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+
+
+def fingerprint(body):
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+
+
+def validate(record, row, arm, model, run):
+    body = payload(row, arm, model)
+    expected = {"id": row["id"], "arm": arm, "request": fingerprint(body), "run": run}
+    if any(record.get(k) != v for k, v in expected.items()):
+        raise ValueError(f"Unexpected request for {row['id']} {arm}")
+    if record["stop"] not in ("stop", "length") or not isinstance(
+        record["output"], str
+    ):
+        raise ValueError("Invalid response")
+    if type(record["reasoning_present"]) is not bool:
+        raise ValueError("Missing reasoning flag")
+    seconds = record["seconds"]
+    if type(seconds) not in (float, int) or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Invalid duration")
+    usage = record["usage"]
+    p, c, t = (usage[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens"))
+    if (
+        any(type(n) is not int or n < 0 for n in (p, c, t))
+        or p == 0
+        or p + c != t
+        or c > LIMITS[arm]
+    ):
+        raise ValueError("Invalid usage")
+
+
+def generate(url, body):
+    req = Request(
+        url + "/v1/chat/completions",
+        json.dumps(body).encode(),
+        {"Content-Type": "application/json"},
+    )
+    start = time.perf_counter()
+    with urlopen(req, timeout=300) as response:
+        result = json.load(response)
+    elapsed = time.perf_counter() - start
+    choice = result["choices"][0]
+    message = choice["message"]
+    return {
+        "output": message["content"] or "",
+        "stop": choice["finish_reason"],
+        "reasoning_present": bool(message.get("reasoning_content")),
+        "seconds": elapsed,
+        "usage": result["usage"],
+    }
+
+
+def run(args):
+
+    jobs = list(schedule(args.split, args.count, args.arms))
+    raw = args.path.read_text() if args.path.exists() else ""
+    if raw and not raw.endswith("\n"):
+        raise ValueError("Unterminated final record. Inspect before resuming.")
+    saved = raw.splitlines()
+    if len(saved) > len(jobs):
+        raise ValueError("Existing run is longer than requested")
+    for i, (row, arm) in enumerate(jobs):
+        body = payload(row, arm, args.model)
+        meta = {
+            "id": row["id"],
+            "arm": arm,
+            "request": fingerprint(body),
+            "run": args.run,
+        }
+        if i < len(saved):
+            old = json.loads(saved[i])
+            validate(old, row, arm, args.model, args.run)
+            continue
+        record = dict(**meta, **generate(args.url, body))
+        validate(record, row, arm, args.model, args.run)
+        with args.path.open("a") as out:
+            print(json.dumps(record), file=out)
+
+
+def parse_args(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--run", required=True, help="Checkpoint/build identifier")
+    parser.add_argument("--url", default="http://127.0.0.1:18347")
+    parser.add_argument("--model", default="qwen4")
+    parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    parser.add_argument("--count", type=int, default=100)
+    parser.add_argument("--arms", nargs="+", choices=LIMITS, default=list(LIMITS))
+    args = parser.parse_args()
+    if len(set(args.arms)) != len(args.arms):
+        parser.error("Duplicate arms")
+    return args
+
+
+if __name__ == "__main__":
+    run(parse_args(__doc__))
