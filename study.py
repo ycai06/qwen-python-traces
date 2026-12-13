@@ -11,7 +11,8 @@ from urllib.request import Request, urlopen
 
 from pilot import examples
 
-LIMITS = {"single": 384, "direct": 1024, "table": 1024}
+DEFAULT_ARMS = ("single", "direct", "table")
+LIMITS = {"single": 384, "direct": 1024, "table": 1024, "compact": 1024}
 
 
 def schedule(split, count, arms):
@@ -40,6 +41,11 @@ def payload(row, arm, model):
     instruction = {
         "single": "Compute the single update. Show the arithmetic briefly.",
         "direct": "Solve briefly in your preferred way.",
+        "compact": (
+            "Output only five short calculation lines, one per x, using this format: "
+            "x: (substituted expression)%m=new_b. No prose. "
+            "Then write TRACE: n,n,n,n,n on its own line with the five new b values."
+        ),
         "table": (
             "Use a compact table with one row per iteration: x | old a | old b | "
             "arithmetic before modulo | new b. Use Python remainders. "
@@ -115,7 +121,6 @@ def generate(url, body):
 
 
 def run(args):
-
     jobs = list(schedule(args.split, args.count, args.arms))
     raw = args.path.read_text() if args.path.exists() else ""
     if raw and not raw.endswith("\n"):
@@ -149,7 +154,7 @@ def parse_args(description):
     parser.add_argument("--model", default="qwen4")
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--count", type=int, default=100)
-    parser.add_argument("--arms", nargs="+", choices=LIMITS, default=list(LIMITS))
+    parser.add_argument("--arms", nargs="+", choices=LIMITS, default=list(DEFAULT_ARMS))
     args = parser.parse_args()
     if len(set(args.arms)) != len(args.arms):
         parser.error("Duplicate arms")

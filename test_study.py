@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from analyze import analyze, grade, paired
-from study import LIMITS, payload, run, schedule
+from study import DEFAULT_ARMS, payload, run, schedule
 
 
 def response(output="ANSWER: 0"):
@@ -21,7 +21,7 @@ def response(output="ANSWER: 0"):
 
 class Study(unittest.TestCase):
     def test_balanced_and_nested(self):
-        arms = list(LIMITS)
+        arms = list(DEFAULT_ARMS)
         for split, n in (("dev", 100), ("test", 200)):
             jobs = list(schedule(split, n, arms))
             self.assertEqual(jobs[:12], list(schedule(split, 4, arms)))
@@ -48,6 +48,10 @@ class Study(unittest.TestCase):
         row = {"answer": 5, "trace": [1, 2, 3, 4, 5]}
         record = {**response("TRACE: 1, 2,3,4,5\nANSWER: 5"), "arm": "table"}
         self.assertEqual(grade(record, row)["joint"], 1)
+        self.assertEqual(grade(record, row)["trace_adjacent"], 1)
+        record["output"] = "TRACE: 1,2,3,4,5\n  \nANSWER: 5"
+        self.assertEqual(grade(record, row)["joint"], 1)
+        self.assertEqual(grade(record, row)["trace_adjacent"], 0)
         record["output"] = "TRACE: 1,2,0,4,5\nANSWER: 5"
         scores = grade(record, row)
         self.assertEqual([scores[f"prefix_{i}"] for i in range(1, 6)], [1, 1, 0, 0, 0])
@@ -71,7 +75,7 @@ class Study(unittest.TestCase):
                 path=Path(tmp) / "run.jsonl",
                 split="dev",
                 count=4,
-                arms=list(LIMITS),
+                arms=list(DEFAULT_ARMS),
                 url="",
                 model="qwen4",
                 run="demo",

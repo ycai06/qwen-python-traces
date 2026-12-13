@@ -15,9 +15,10 @@ def grade(record, row):
     arm = record["arm"]
     lines = record["output"].strip().splitlines() if record["stop"] == "stop" else []
     answer = ANSWER.fullmatch(lines[-1].strip()) if lines else None
+    nonempty = [line.strip() for line in lines if line.strip()]
     trace = (
-        TRACE.fullmatch(lines[-2].strip())
-        if arm == "table" and len(lines) > 1
+        TRACE.fullmatch(nonempty[-2])
+        if arm in ("table", "compact") and len(nonempty) > 1
         else None
     )
     values = list(map(int, trace[1].split(","))) if trace else []
@@ -31,9 +32,10 @@ def grade(record, row):
         "tokens": record["usage"]["completion_tokens"],
         "seconds": record["seconds"],
     }
-    if arm == "table":
+    if arm in ("table", "compact"):
         result.update(
             trace_parsed=int(bool(values)),
+            trace_adjacent=int(bool(values and lines[-2].strip())),
             joint=int(correct and values == row["trace"]),
         )
         for i in range(1, 6):
@@ -41,7 +43,7 @@ def grade(record, row):
     return result
 
 
-def paired(left, right):
+def paired(left, right, challenger="table"):
     if left.keys() != right.keys() or not left:
         raise ValueError("Expected matched programs")
     wins = sum(right[k]["correct"] > left[k]["correct"] for k in left)
@@ -51,7 +53,7 @@ def paired(left, right):
         1, 2 * sum(math.comb(n, i) for i in range(min(wins, losses) + 1)) / 2**n
     )
     return {
-        "table_only": wins,
+        f"{challenger}_only": wins,
         "direct_only": losses,
         "delta_pp": round(100 * (wins - losses) / len(left), 3),
         "exact_mcnemar_p": round(probability, 8),
@@ -88,6 +90,10 @@ def analyze(args):
         report[arm] = totals
     if {"direct", "table"} <= groups.keys():
         report["paired"] = paired(groups["direct"], groups["table"])
+    if {"direct", "compact"} <= groups.keys():
+        report["compact_vs_direct"] = paired(
+            groups["direct"], groups["compact"], "compact"
+        )
     return report
 
 
