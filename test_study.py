@@ -98,6 +98,22 @@ class Study(unittest.TestCase):
                 {"run": "other"},
                 {"request": "wrong"},
                 {"stop": "error"},
+                {"id": "dev-999"},
+                {"arm": "compact"},
+                {
+                    "usage": {
+                        "prompt_tokens": 2,
+                        "completion_tokens": 4,
+                        "total_tokens": 7,
+                    }
+                },
+                {
+                    "usage": {
+                        "prompt_tokens": 2,
+                        "completion_tokens": 385,
+                        "total_tokens": 387,
+                    }
+                },
             ):
                 lines[0] = json.dumps({**original, **changes})
                 args.path.write_text("\n".join(lines) + "\n")
@@ -105,3 +121,28 @@ class Study(unittest.TestCase):
                     run(args)
                 with self.assertRaises(ValueError):
                     analyze(args)
+
+    def test_invalid_count(self):
+        for n in (0, -4, 3, 104):
+            with self.assertRaises(ValueError):
+                list(schedule("dev", n, DEFAULT_ARMS))
+
+    def test_no_label_leakage(self):
+        for arm in (*DEFAULT_ARMS, "compact"):
+            row, _ = next(schedule("dev", 4, [arm]))
+            body = payload(row, arm, "qwen4")
+            self.assertEqual(body, payload({"code": row["code"]}, arm, "qwen4"))
+
+    def test_separate_answer_and_trace(self):
+        row = {"trace": [2, 4, 6, 8, 10], "answer": 10}
+        r = {**response("TRACE: 2,4,6,8,10\nANSWER: 2"), "arm": "compact"}
+        result = grade(r, row)
+        self.assertEqual(
+            (result["prefix_5"], result["joint"], result["correct"]), (1, 0, 0)
+        )
+        r["arm"] = "single"
+        self.assertEqual(grade(r, row)["correct"], 1)
+
+    def test_unmatched_ids(self):
+        with self.assertRaises(ValueError):
+            paired({"x": {"correct": 1}}, {"y": {"correct": 1}})

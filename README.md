@@ -1,8 +1,20 @@
 # Qwen4 Python execution study
 
-Can a five-number execution trace improve the number of correct Python outputs per minute? This is a synthetic pilot on Qwen4-35B-A3B. No trained adapter is claimed.
+How much working should Qwen4-35B-A3B show when predicting a Python function's output? On 100 synthetic loops, a state table got **94 correct**, open-ended solving got **89**, and short calculations got **49**. The table's accuracy lead over open-ended solving is inconclusive. Short calculations delivered the most correct answers per minute on this CPU, at a substantial cost in accuracy.
 
-[Read the 100-pair baseline](RESULTS.md) · [Inspect the raw responses](constrained.jsonl)
+[Read the study](STUDY.md) · [Inspect the responses](results/) · [See the earlier constrained baseline](RESULTS.md)
+
+## Replay without a model
+
+From the repository root with Python 3.11+ and the standard library, run
+
+```sh
+sha256sum --check SHA256SUMS
+python3 -m unittest
+python3 replay.py
+```
+
+The replay checks requests against regenerated programs and reports paired outcomes, correct answers per minute, token efficiency and exact trace prefixes. A separate 20-program transfer check uses expressions absent from training. See [inference instructions](STUDY.md#reproduce) to run a new experiment. No pretrained weights were updated.
 
 ## Generate and check data
 
@@ -13,7 +25,7 @@ python3 -m unittest
 
 The generator builds only fixed integer operations and checks each final answer with CPython. It never runs model output. The 1,024 training and 100 development programs share four templates with different constants. The 200 test programs use four different expressions in the same loop structure. The files are deterministic and generated locally. Training messages contain either a single integer or the five successive values of b followed by the final answer.
 
-## Local experiment
+## Earlier constrained experiment
 
 Use Python 3.11+ on Linux with the [serving study](https://github.com/ycai06/qwen-serving-study) cloned in a sibling directory named `qwen-serving-study`. Its server build is expected at `.work/build/bin/llama-server`. Set `QWEN_GGUF` to the first Qwen4 UD-Q4_K_XL shard. Run from a fresh working directory with this repository as the current directory.
 

@@ -56,11 +56,11 @@ def paired(left, right, challenger="table"):
         f"{challenger}_only": wins,
         "direct_only": losses,
         "delta_pp": round(100 * (wins - losses) / len(left), 3),
-        "exact_mcnemar_p": round(probability, 8),
+        "exact_mcnemar_p": probability,
     }
 
 
-def analyze(args):
+def load_groups(args):
     records = args.path.read_text().splitlines()
     jobs = list(schedule(args.split, args.count, args.arms))
     if len(records) != len(jobs):
@@ -72,6 +72,14 @@ def analyze(args):
         validate(record, row, arm, args.model, args.run)
         groups[arm][row["id"]] = grade(record, row)
         families[row["id"]] = row["family"]
+    return groups, families
+
+
+def analyze(args):
+    return summarize(*load_groups(args))
+
+
+def summarize(groups, families):
     report = {}
     for arm, items in groups.items():
         totals = {
@@ -87,6 +95,11 @@ def analyze(args):
             for f in range(4)
         ]
         totals["count"] = len(items)
+        totals["correct_per_1k_tokens"] = (
+            round(1000 * totals["correct"] / totals["tokens"], 3)
+            if totals["tokens"]
+            else None
+        )
         report[arm] = totals
     if {"direct", "table"} <= groups.keys():
         report["paired"] = paired(groups["direct"], groups["table"])

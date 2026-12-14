@@ -16,3 +16,4 @@ jobs:
       - run: python score.py constrained.jsonl
       - run: python controls.py
       - run: python compare.py
+      - run: python replay.py > replay-output.json && diff -u results/summary.json replay-output.json
