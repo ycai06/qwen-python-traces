@@ -47,6 +47,8 @@ python3 train.py --smoke --arm direct --out runs/cpu-direct
 python3 train.py --smoke --arm trace --out runs/cpu-trace
 ```
 
+For a full pass through the generated training examples, add `--steps 1024` to both smoke commands and choose unused output paths. With `OMP_NUM_THREADS=2`, two local passes per arm produced identical loss logs within each arm. The same 1,024 IDs in the same order yielded 2,299 supervised byte-level targets for direct and 13,854 for trace, including end markers. These counts depend on the smoke tokenizer. Measure them again with the pretrained tokenizer before comparing training budgets.
+
 The smoke tests used PyTorch 2.11.0, Transformers 5.27.1 and PEFT 0.22.0. The experimental full path requires bitsandbytes, a compatible GPU and the pinned Hugging Face weights. GPU fit and quantization support remain unverified. The [weight index](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json) lists about 114 GB before quantization. Some large embeddings may stay unquantized. A 48 GB card is a candidate only.
 
 The proposed pilot targets the final attention layer's query and value projections, following the [Pi adapter configuration](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Pi-LoRA/blob/main/adapter_config.json). The two runs share rank 8, order, learning rate, and example count. Trace targets contain more supervised tokens. Compare each adapter on both prompt styles against the identical unadapted training checkpoint on the same hardware. The local GGUF study alone cannot serve as the control for a different quantization.
