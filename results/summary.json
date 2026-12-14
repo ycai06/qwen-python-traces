@@ -97,6 +97,10 @@
       "trace_parsed": 100
     }
   },
+  "repeat": {
+    "count": 12,
+    "same_text_and_stop": 12
+  },
   "transfer": {
     "compact": {
       "correct": 9,

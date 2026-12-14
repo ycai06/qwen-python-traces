@@ -35,6 +35,10 @@ The largest compact drop came at iteration three. In [dev-16](results/compact.js
 
 On [20 test programs](results/transfer.jsonl), open-ended solving got **18/20** and compact got **9/20**. Nine pairs favored open-ended solving and none favored compact. Compact had six jointly correct traces and answers. Throughput was 1.157 and 1.268 correct per minute respectively. Both arms ran interleaved with the same 1,024-token cap. This exploratory subset has five cases each for `a*x-b`, `b-x`, `a+2*x` and `(a+x)^b`. The loop structure is unchanged. These 20 IDs have now been evaluated and should be excluded from any future untouched test set. The table prompt has no transfer score.
 
+## Repeat check
+
+After the transfer run, the first balanced block of four development programs was repeated for [open-ended and compact](results/repeat.jsonl) and [single-update](results/single-repeat.jsonl) prompts on the same server. All 12 regenerated texts and stop reasons matched the originals exactly. Replay compares these by request hash and excludes repeats from all accuracy and throughput numbers. This small check does not establish reproducibility across builds or hardware.
+
 ## Protocol
 
 The study builds on [scratchpads for program execution](https://arxiv.org/abs/2112.00114) and the output prediction task in [CRUXEval](https://arxiv.org/abs/2401.03086). This is a prompting experiment on synthetic programs. No training or external benchmark scoring was performed.
@@ -74,4 +78,6 @@ python3 analyze.py runs/new.jsonl --run "$label"
 python3 study.py runs/short.jsonl --run "$label" --arms compact
 python3 analyze.py runs/short.jsonl --run "$label" --arms compact
 python3 study.py runs/check.jsonl --run "$label" --split test --count 20 --arms direct compact
+python3 study.py runs/repeat-pair.jsonl --run "$label" --count 4 --arms direct compact
+python3 study.py runs/repeat-single.jsonl --run "$label" --count 4 --arms single
 ```
