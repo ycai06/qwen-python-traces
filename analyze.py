@@ -7,21 +7,28 @@ from collections import defaultdict
 
 from study import schedule, validate
 
+TRACE_ARMS = ("table", "compact", "state", "equation", "rows")
 ANSWER = re.compile(r"ANSWER: *([0-9]{1,4})")
 TRACE = re.compile(r"TRACE: *([0-9]{1,4}(?: *, *[0-9]{1,4}){4})")
 
 
-def grade(record, row):
+def parse_output(record):
     arm = record["arm"]
     lines = record["output"].strip().splitlines() if record["stop"] == "stop" else []
     answer = ANSWER.fullmatch(lines[-1].strip()) if lines else None
     nonempty = [line.strip() for line in lines if line.strip()]
     trace = (
         TRACE.fullmatch(nonempty[-2])
-        if arm in ("table", "compact") and len(nonempty) > 1
+        if arm in TRACE_ARMS and len(nonempty) > 1
         else None
     )
     values = list(map(int, trace[1].split(","))) if trace else []
+    return answer, values, bool(values and lines[-2].strip())
+
+
+def grade(record, row):
+    arm = record["arm"]
+    answer, values, adjacent = parse_output(record)
     target = row["trace"][0] if arm == "single" else row["answer"]
     correct = bool(answer and int(answer[1]) == target)
     result = {
@@ -32,10 +39,10 @@ def grade(record, row):
         "tokens": record["usage"]["completion_tokens"],
         "seconds": record["seconds"],
     }
-    if arm in ("table", "compact"):
+    if arm in TRACE_ARMS:
         result.update(
             trace_parsed=int(bool(values)),
-            trace_adjacent=int(bool(values and lines[-2].strip())),
+            trace_adjacent=int(adjacent),
             joint=int(correct and values == row["trace"]),
         )
         for i in range(1, 6):
@@ -43,7 +50,7 @@ def grade(record, row):
     return result
 
 
-def paired(left, right, challenger="table"):
+def paired(left, right, challenger="table", baseline="direct"):
     if left.keys() != right.keys() or not left:
         raise ValueError("Expected matched programs")
     wins = sum(right[k]["correct"] > left[k]["correct"] for k in left)
@@ -54,22 +61,28 @@ def paired(left, right, challenger="table"):
     )
     return {
         f"{challenger}_only": wins,
-        "direct_only": losses,
+        f"{baseline}_only": losses,
         "delta_pp": round(100 * (wins - losses) / len(left), 3),
         "exact_mcnemar_p": probability,
     }
 
 
-def load_groups(args):
+def validated_records(args):
     records = args.path.read_text().splitlines()
-    jobs = list(schedule(args.split, args.count, args.arms))
+    jobs = list(schedule(args.split, args.count, args.arms, getattr(args, "offset", 0)))
     if len(records) != len(jobs):
         raise ValueError(f"Expected {len(jobs)} responses, found {len(records)}")
-    groups = defaultdict(dict)
-    families = {}
     for line, (row, arm) in zip(records, jobs):
         record = json.loads(line)
         validate(record, row, arm, args.model, args.run)
+        yield row, record
+
+
+def load_groups(args):
+    groups = defaultdict(dict)
+    families = {}
+    for row, record in validated_records(args):
+        arm = record["arm"]
         groups[arm][row["id"]] = grade(record, row)
         families[row["id"]] = row["family"]
     return groups, families
@@ -107,6 +120,11 @@ def summarize(groups, families):
         report["compact_vs_direct"] = paired(
             groups["direct"], groups["compact"], "compact"
         )
+    for candidate in ("state", "equation", "rows"):
+        if {"direct", candidate} <= groups.keys():
+            report[candidate + "_vs_direct"] = paired(
+                groups["direct"], groups[candidate], candidate
+            )
     return report
 
 

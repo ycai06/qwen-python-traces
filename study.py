@@ -12,10 +12,18 @@ from urllib.request import Request, urlopen
 from pilot import examples
 
 DEFAULT_ARMS = ("single", "direct", "table")
-LIMITS = {"single": 384, "direct": 1024, "table": 1024, "compact": 1024}
+LIMITS = {
+    "single": 384,
+    "direct": 1024,
+    "table": 1024,
+    "compact": 1024,
+    "state": 1024,
+    "equation": 1024,
+    "rows": 1024,
+}
 
 
-def schedule(split, count, arms):
+def schedule(split, count, arms, offset=0):
     # Shuffle within families, then take equal numbers from each family.
     rng = random.Random(2026)
     pools = [[] for _ in range(4)]
@@ -23,14 +31,20 @@ def schedule(split, count, arms):
         pools[row["family"]].append(row)
     for pool in pools:
         rng.shuffle(pool)
-    if count % 4 or not 0 < count <= 4 * len(pools[0]):
+    if not arms or len(set(arms)) != len(arms):
+        raise ValueError("Choose distinct arms")
+    if offset < 0 or offset % 4:
+        raise ValueError("Offset must be a nonnegative multiple of four")
+    if count % 4 or not 0 < count <= 4 * len(pools[0]) - offset:
         raise ValueError("Choose a positive multiple of four within the split")
-    for block in range(count // 4):
+    for block in range((offset + count) // 4):
         order = list(range(4))
         rng.shuffle(order)
+        if block < offset // 4:
+            continue
         for family in order:
-            offset = (block + family) % len(arms)
-            for arm in arms[offset:] + arms[:offset]:
+            rotation = (block + family) % len(arms)
+            for arm in arms[rotation:] + arms[:rotation]:
                 yield pools[family][block], arm
 
 
@@ -41,10 +55,28 @@ def payload(row, arm, model):
     instruction = {
         "single": "Compute the single update. Show the arithmetic briefly.",
         "direct": "Solve briefly in your preferred way.",
+        "state": (
+            "Track both variables after each simultaneous update. "
+            "Write only five lines of the form x: (new_a,new_b) with numbers. "
+            "Then write TRACE: n,n,n,n,n with the five successive new b values."
+        ),
+        "equation": (
+            "Use one short line per x. Show both updated variables and the arithmetic "
+            "using the OLD values, like x=4: (a,b)=(3,(7+4)%9)=(3,2). "
+            "Adapt the expression to this function. No prose. "
+            "Then write TRACE: n,n,n,n,n with the five successive new b values."
+        ),
         "compact": (
             "Output only five short calculation lines, one per x, using this format: "
             "x: (substituted expression)%m=new_b. No prose. "
             "Then write TRACE: n,n,n,n,n on its own line with the five new b values."
+        ),
+        "rows": (
+            "Write a plain text table. Each row must use the previous row's old b "
+            "and new b as its old a and old b. Header: x | old a | old b | calculation | new b. "
+            "Show substituted arithmetic including Python modulo. ^ is bitwise XOR. "
+            "Only the header and five rows, no commentary. "
+            "Then write TRACE: n,n,n,n,n with the five successive new b values."
         ),
         "table": (
             "Use a compact table with one row per iteration: x | old a | old b | "
@@ -121,7 +153,7 @@ def generate(url, body):
 
 
 def run(args):
-    jobs = list(schedule(args.split, args.count, args.arms))
+    jobs = list(schedule(args.split, args.count, args.arms, getattr(args, "offset", 0)))
     raw = args.path.read_text() if args.path.exists() else ""
     if raw and not raw.endswith("\n"):
         raise ValueError("Unterminated final record. Inspect before resuming.")
@@ -146,13 +178,21 @@ def run(args):
             print(json.dumps(record), file=out)
 
 
-def parse_args(description):
+def parse_args(description, *, example=False):
     parser = argparse.ArgumentParser(description=description)
+    if example:
+        parser.add_argument("--example", help="Inspect one program by ID")
     parser.add_argument("path", type=Path)
     parser.add_argument("--run", required=True, help="Checkpoint/build identifier")
     parser.add_argument("--url", default="http://127.0.0.1:18347")
     parser.add_argument("--model", default="qwen4")
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    parser.add_argument(
+        "--offset",
+        type=int,
+        default=0,
+        help="Skip this many scheduled programs before taking --count",
+    )
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--arms", nargs="+", choices=LIMITS, default=list(DEFAULT_ARMS))
     args = parser.parse_args()
