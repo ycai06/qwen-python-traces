@@ -1,4 +1,4 @@
-"""Check the five reported b values against the state implied by earlier reports."""
+"""Check the reported b values against the state implied by earlier reports."""
 
 import re
 
@@ -6,7 +6,7 @@ import re
 # evaluated here. An unknown expression fails closed.
 PROGRAM = re.compile(
     r"def f\(\):\n    a, b = (\d+), (\d+)\n"
-    r"    for x in \[(\d+(?:, \d+){4})\]:\n"
+    r"    for x in \[(\d+(?:, \d+){2,8})\]:\n"
     r"        a, b = b, \((.+)\) % (\d+)\n    return b"
 )
 OPS = {
@@ -26,8 +26,8 @@ def audit(row, values):
     match = PROGRAM.fullmatch(row["code"])
     if not match or match[4] not in OPS:
         raise ValueError("Unknown program")
-    if len(values) != 5 or any(type(v) is not int for v in values):
-        raise ValueError("Expected five integers")
+    if len(values) != len(row["trace"]) or any(type(v) is not int for v in values):
+        raise ValueError("Expected one integer per iteration")
     a, b = int(match[1]), int(match[2])
     op, modulus = OPS[match[4]], int(match[5])
     steps = []
@@ -66,7 +66,7 @@ def diagnostics(records, example=None):
             continue
         counts = totals[arm]
         counts["programs"] += 1
-        answer, values, _ = parse_output(record)
+        answer, values, _ = parse_output(record, len(row["trace"]))
         if not values:
             counts["missing"] += 1
             continue

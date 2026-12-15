@@ -1,20 +1,36 @@
 # Qwen4 Python execution study
 
-How much working should Qwen4-35B-A3B show when predicting a Python function's output? On 100 synthetic loops, a state table got **94 correct**, open-ended solving got **89**, and short calculations got **49**. The table's accuracy lead over open-ended solving is inconclusive. Short calculations delivered the most correct answers per minute on this CPU, at a substantial cost in accuracy.
+How much state should a language model write down while following a Python loop? On 180 held-out programs, **a shorter table cut generated tokens by 49.5%**. Both table prompts got 170 answers right. They missed different programs, and equal totals do not establish equal accuracy.
 
-[Read the study](STUDY.md) · [Inspect the responses](results/) · [See the earlier constrained baseline](RESULTS.md)
+| Qwen4-35B-A3B prompt | Correct | Exact trace and answer | Generated tokens | Correct / min |
+|---|---:|---:|---:|---:|
+| Open-ended | 175/180 | — | 60,073 | 1.442 |
+| Full table | 170/180 | 168/180 | 78,971 | 1.066 |
+| Short table | 170/180 | 169/180 | 39,871 | 1.971 |
+
+Open-ended solving had the most correct answers and the lowest median latency. The short table had the best aggregate throughput and the most exact traces. Timing covers sequential requests on a shared CPU. These are synthetic integer loops with four held-out expressions. No pretrained weights were updated.
+
+[Read the results and uncertainty](STATE.md) · [Inspect errors](ERRORS.md) · [View the protocol](PROTOCOL.md) · [Browse raw responses](results/state/)
 
 ## Replay without a model
 
-From the repository root with Python 3.11+ and the standard library, run
+On Linux with Python 3.11+ and the standard library, run these from the repository root.
 
 ```sh
 sha256sum --check SHA256SUMS
 python3 -m unittest
-python3 replay.py
+python3 state_replay.py
+python3 lengths.py
+python3 timing.py
 ```
 
-The replay checks requests against regenerated programs and reports paired outcomes, correct answers per minute, token efficiency and exact trace prefixes. A separate 20-program transfer check uses expressions absent from training. See [inference instructions](STUDY.md#reproduce) to run a new experiment. No pretrained weights were updated.
+To see how a single wrong remainder affects the next three updates, run
+
+```sh
+python3 inspect_errors.py --dataset holdout --id test-124 --raw
+```
+
+[Run fresh inference](STATE.md#reproduce) with llama.cpp, or replay the [earlier development study](STUDY.md) using `python3 replay.py`. The [original constrained baseline](RESULTS.md) used a different decoding setup and hardware configuration.
 
 ## Generate and check data
 

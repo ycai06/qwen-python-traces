@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import random
 import time
 from pathlib import Path
@@ -24,6 +25,11 @@ LIMITS = {
 
 
 def schedule(split, count, arms, offset=0):
+    if split == "lengths":
+        from lengths import schedule_lengths
+
+        yield from schedule_lengths(count, arms, offset)
+        return
     # Shuffle within families, then take equal numbers from each family.
     rng = random.Random(2026)
     pools = [[] for _ in range(4)]
@@ -85,6 +91,13 @@ def payload(row, arm, model):
             "each n with the corresponding new b in order."
         ),
     }[arm]
+    if arm == "rows":
+        from lengths import LENGTHS
+
+        n = code.split("for x in [", 1)[1].split("]", 1)[0].count(",") + 1
+        instruction = instruction.replace("five", LENGTHS[n]).replace(
+            "n,n,n,n,n", ",".join(["n"] * n)
+        )
     text = (
         "What does f() return in Python? "
         + instruction
@@ -153,11 +166,27 @@ def generate(url, body):
 
 
 def run(args):
+    # Keep offline replay importable on platforms without POSIX file locks.
+    import fcntl
+
     jobs = list(schedule(args.split, args.count, args.arms, getattr(args, "offset", 0)))
-    raw = args.path.read_text() if args.path.exists() else ""
-    if raw and not raw.endswith("\n"):
+    # Lock the output itself before reading the prefix. Closing this descriptor,
+    # including on process exit, releases the lock without a stale lock file.
+    with args.path.open("a+", encoding="utf-8", newline="\n") as out:
+        try:
+            fcntl.flock(out, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise BlockingIOError(f"Another writer holds {args.path}") from exc
+        _resume(args, jobs, out)
+
+
+def _resume(args, jobs, out):
+    out.seek(0)
+    # Literal Unicode line separators are valid inside JSON strings. Only
+    # the terminating LF marks a complete record in this append-only file.
+    saved = out.readlines()
+    if saved and not saved[-1].endswith("\n"):
         raise ValueError("Unterminated final record. Inspect before resuming.")
-    saved = raw.splitlines()
     if len(saved) > len(jobs):
         raise ValueError("Existing run is longer than requested")
     for i, (row, arm) in enumerate(jobs):
@@ -174,8 +203,9 @@ def run(args):
             continue
         record = dict(**meta, **generate(args.url, body))
         validate(record, row, arm, args.model, args.run)
-        with args.path.open("a") as out:
-            print(json.dumps(record), file=out)
+        out.write(json.dumps(record) + "\n")
+        out.flush()
+        os.fsync(out.fileno())
 
 
 def parse_args(description, *, example=False):
@@ -186,7 +216,7 @@ def parse_args(description, *, example=False):
     parser.add_argument("--run", required=True, help="Checkpoint/build identifier")
     parser.add_argument("--url", default="http://127.0.0.1:18347")
     parser.add_argument("--model", default="qwen4")
-    parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    parser.add_argument("--split", choices=["dev", "test", "lengths"], default="dev")
     parser.add_argument(
         "--offset",
         type=int,

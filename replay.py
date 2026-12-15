@@ -11,7 +11,7 @@ from study import DEFAULT_ARMS
 def responses(*files):
     by_request = {}
     for name in files:
-        with (Path("results") / name).open() as stream:
+        with (Path("results") / name).open(encoding="utf-8", newline="\n") as stream:
             for row in map(json.loads, stream):
                 key = row["request"]
                 if key in by_request:

@@ -1,19 +1,29 @@
-name: Replay baseline
+name: Replay Python traces
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       - run: python -m unittest
       - run: python prepare.py
       - run: sha256sum --check SHA256SUMS
       - run: python score.py constrained.jsonl
       - run: python controls.py
       - run: python compare.py
-      - run: python replay.py > replay-output.json && diff -u results/summary.json replay-output.json
+      - name: Verify recorded results
+        shell: bash
+        run: |
+          python replay.py | diff -u results/summary.json -
+          python state_replay.py | diff -u results/state/summary.json -
+          python lengths.py | diff -u results/state/length-summary.json -
+          python timing.py | diff -u results/state/timing.json -
+          python inspect_errors.py --dataset holdout --id test-124 --raw

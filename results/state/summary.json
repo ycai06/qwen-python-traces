@@ -1,0 +1,285 @@
+{
+  "holdout": {
+    "rows_vs_direct": {
+      "accuracy_delta_pp": {
+        "ci95": [
+          -6.66667,
+          1.11111
+        ],
+        "estimate": -2.77778
+      },
+      "correct_per_minute_ratio": {
+        "ci95": [
+          1.30119,
+          1.43166
+        ],
+        "estimate": 1.36708
+      },
+      "delta_pp": -2.778,
+      "direct_only": 9,
+      "exact_mcnemar_p": 0.266845703125,
+      "rows_only": 4,
+      "token_ratio": {
+        "ci95": [
+          0.63526,
+          0.69578
+        ],
+        "estimate": 0.66371
+      }
+    },
+    "rows_vs_table": {
+      "accuracy_delta_pp": {
+        "ci95": [
+          -4.44444,
+          4.44444
+        ],
+        "estimate": 0.0
+      },
+      "correct_per_minute_ratio": {
+        "ci95": [
+          1.73064,
+          1.97222
+        ],
+        "estimate": 1.84837
+      },
+      "delta_pp": 0.0,
+      "exact_mcnemar_p": 1,
+      "joint_delta_pp": {
+        "ci95": [
+          -3.88889,
+          5.55556
+        ],
+        "estimate": 0.55556
+      },
+      "rows_only": 8,
+      "table_only": 8,
+      "token_ratio": {
+        "ci95": [
+          0.47568,
+          0.53725
+        ],
+        "estimate": 0.50488
+      }
+    },
+    "scores": {
+      "direct": {
+        "correct": 175,
+        "correct_by_family": [
+          45,
+          45,
+          45,
+          40
+        ],
+        "correct_per_1k_tokens": 2.913,
+        "correct_per_minute": 1.442,
+        "count": 180,
+        "cutoff": 0,
+        "parsed": 180,
+        "reasoning": 0,
+        "seconds": 7282.919,
+        "tokens": 60073
+      },
+      "paired": {
+        "delta_pp": -2.778,
+        "direct_only": 9,
+        "exact_mcnemar_p": 0.266845703125,
+        "table_only": 4
+      },
+      "rows": {
+        "correct": 170,
+        "correct_by_family": [
+          43,
+          45,
+          45,
+          37
+        ],
+        "correct_per_1k_tokens": 4.264,
+        "correct_per_minute": 1.971,
+        "count": 180,
+        "cutoff": 0,
+        "joint": 169,
+        "parsed": 180,
+        "prefix_1": 178,
+        "prefix_2": 178,
+        "prefix_3": 174,
+        "prefix_4": 172,
+        "prefix_5": 169,
+        "reasoning": 0,
+        "seconds": 5175.128,
+        "tokens": 39871,
+        "trace_adjacent": 158,
+        "trace_parsed": 180
+      },
+      "rows_vs_direct": {
+        "delta_pp": -2.778,
+        "direct_only": 9,
+        "exact_mcnemar_p": 0.266845703125,
+        "rows_only": 4
+      },
+      "table": {
+        "correct": 170,
+        "correct_by_family": [
+          40,
+          45,
+          45,
+          40
+        ],
+        "correct_per_1k_tokens": 2.153,
+        "correct_per_minute": 1.066,
+        "count": 180,
+        "cutoff": 0,
+        "joint": 168,
+        "parsed": 180,
+        "prefix_1": 175,
+        "prefix_2": 174,
+        "prefix_3": 173,
+        "prefix_4": 171,
+        "prefix_5": 168,
+        "reasoning": 0,
+        "seconds": 9565.566,
+        "tokens": 78971,
+        "trace_adjacent": 167,
+        "trace_parsed": 180
+      }
+    },
+    "steps": {
+      "rows": {
+        "consistent": 875,
+        "different_final": 0,
+        "lucky_final": 1,
+        "missing_final": 0,
+        "programs": 180,
+        "propagated": 12,
+        "single_local_error": 10,
+        "violation": 13
+      },
+      "table": {
+        "consistent": 864,
+        "different_final": 0,
+        "lucky_final": 2,
+        "missing_final": 0,
+        "programs": 180,
+        "propagated": 13,
+        "rejoined": 1,
+        "single_local_error": 7,
+        "violation": 22
+      }
+    }
+  },
+  "screen": {
+    "scores": {
+      "equation": {
+        "correct": 70,
+        "correct_by_family": [
+          24,
+          14,
+          23,
+          9
+        ],
+        "correct_per_1k_tokens": 4.245,
+        "correct_per_minute": 1.921,
+        "count": 100,
+        "cutoff": 0,
+        "joint": 62,
+        "parsed": 100,
+        "prefix_1": 87,
+        "prefix_2": 72,
+        "prefix_3": 68,
+        "prefix_4": 67,
+        "prefix_5": 62,
+        "reasoning": 0,
+        "seconds": 2186.706,
+        "tokens": 16490,
+        "trace_adjacent": 83,
+        "trace_parsed": 99
+      },
+      "rows": {
+        "correct": 93,
+        "correct_by_family": [
+          25,
+          21,
+          24,
+          23
+        ],
+        "correct_per_1k_tokens": 4.549,
+        "correct_per_minute": 2.105,
+        "count": 100,
+        "cutoff": 0,
+        "joint": 93,
+        "parsed": 98,
+        "prefix_1": 96,
+        "prefix_2": 95,
+        "prefix_3": 95,
+        "prefix_4": 94,
+        "prefix_5": 93,
+        "reasoning": 0,
+        "seconds": 2650.991,
+        "tokens": 20445,
+        "trace_adjacent": 89,
+        "trace_parsed": 98
+      },
+      "state": {
+        "correct": 21,
+        "correct_by_family": [
+          5,
+          4,
+          8,
+          4
+        ],
+        "correct_per_1k_tokens": 1.431,
+        "correct_per_minute": 0.651,
+        "count": 100,
+        "cutoff": 0,
+        "joint": 13,
+        "parsed": 99,
+        "prefix_1": 40,
+        "prefix_2": 16,
+        "prefix_3": 13,
+        "prefix_4": 13,
+        "prefix_5": 13,
+        "reasoning": 0,
+        "seconds": 1935.541,
+        "tokens": 14679,
+        "trace_adjacent": 94,
+        "trace_parsed": 98
+      }
+    },
+    "steps": {
+      "equation": {
+        "consistent": 377,
+        "different_final": 0,
+        "lucky_final": 8,
+        "missing": 1,
+        "missing_final": 0,
+        "programs": 100,
+        "propagated": 32,
+        "rejoined": 5,
+        "single_local_error": 12,
+        "violation": 81
+      },
+      "rows": {
+        "consistent": 474,
+        "different_final": 0,
+        "lucky_final": 0,
+        "missing": 2,
+        "missing_final": 0,
+        "programs": 100,
+        "propagated": 6,
+        "single_local_error": 2,
+        "violation": 10
+      },
+      "state": {
+        "consistent": 106,
+        "different_final": 0,
+        "lucky_final": 7,
+        "missing": 2,
+        "missing_final": 0,
+        "programs": 100,
+        "propagated": 36,
+        "rejoined": 11,
+        "single_local_error": 0,
+        "violation": 337
+      }
+    }
+  }
+}

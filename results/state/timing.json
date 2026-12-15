@@ -1,0 +1,98 @@
+{
+  "after_restart": {
+    "direct": {
+      "correct": 83,
+      "correct_per_minute": 1.467,
+      "median_seconds": 26.215,
+      "p95_seconds": 81.597,
+      "seconds": 3393.849
+    },
+    "programs": 85,
+    "rows": {
+      "correct": 78,
+      "correct_per_minute": 1.902,
+      "median_seconds": 28.45,
+      "p95_seconds": 34.829,
+      "seconds": 2460.66
+    },
+    "rows_vs_direct": {
+      "correct_per_minute_ratio": 1.29616,
+      "rows_faster": 38
+    },
+    "rows_vs_table": {
+      "correct_per_minute_ratio": 1.86135,
+      "rows_faster": 71
+    },
+    "table": {
+      "correct": 79,
+      "correct_per_minute": 1.022,
+      "median_seconds": 51.153,
+      "p95_seconds": 92.797,
+      "seconds": 4638.873
+    }
+  },
+  "all": {
+    "direct": {
+      "correct": 175,
+      "correct_per_minute": 1.442,
+      "median_seconds": 26.554,
+      "p95_seconds": 81.803,
+      "seconds": 7282.919
+    },
+    "programs": 180,
+    "rows": {
+      "correct": 170,
+      "correct_per_minute": 1.971,
+      "median_seconds": 28.229,
+      "p95_seconds": 34.055,
+      "seconds": 5175.128
+    },
+    "rows_vs_direct": {
+      "correct_per_minute_ratio": 1.36708,
+      "rows_faster": 83
+    },
+    "rows_vs_table": {
+      "correct_per_minute_ratio": 1.84837,
+      "rows_faster": 151
+    },
+    "table": {
+      "correct": 170,
+      "correct_per_minute": 1.066,
+      "median_seconds": 46.952,
+      "p95_seconds": 92.797,
+      "seconds": 9565.566
+    }
+  },
+  "before_restart": {
+    "direct": {
+      "correct": 92,
+      "correct_per_minute": 1.419,
+      "median_seconds": 28.426,
+      "p95_seconds": 82.056,
+      "seconds": 3889.07
+    },
+    "programs": 95,
+    "rows": {
+      "correct": 92,
+      "correct_per_minute": 2.034,
+      "median_seconds": 28.165,
+      "p95_seconds": 34.055,
+      "seconds": 2714.469
+    },
+    "rows_vs_direct": {
+      "correct_per_minute_ratio": 1.43272,
+      "rows_faster": 45
+    },
+    "rows_vs_table": {
+      "correct_per_minute_ratio": 1.83492,
+      "rows_faster": 80
+    },
+    "table": {
+      "correct": 91,
+      "correct_per_minute": 1.108,
+      "median_seconds": 44.246,
+      "p95_seconds": 94.133,
+      "seconds": 4926.694
+    }
+  }
+}

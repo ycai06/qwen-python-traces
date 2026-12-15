@@ -1,0 +1,70 @@
+{
+  "3": {
+    "correct": 44,
+    "correct_per_minute": 2.9,
+    "count": 48,
+    "cutoffs": 0,
+    "joint": 44,
+    "parsed": 48,
+    "parsed_trace": 48,
+    "prefix": [
+      44,
+      44,
+      44
+    ],
+    "seconds": 910.225,
+    "tokens": 6550
+  },
+  "3_vs_5": {
+    "both_parsed": 48,
+    "same_prefix": 45
+  },
+  "3_vs_9": {
+    "both_parsed": 48,
+    "same_prefix": 45
+  },
+  "5": {
+    "correct": 45,
+    "correct_per_minute": 2.028,
+    "count": 48,
+    "cutoffs": 0,
+    "joint": 44,
+    "parsed": 48,
+    "parsed_trace": 48,
+    "prefix": [
+      46,
+      45,
+      45,
+      45,
+      44
+    ],
+    "seconds": 1331.67,
+    "tokens": 10208
+  },
+  "5_vs_9": {
+    "both_parsed": 48,
+    "same_prefix": 46
+  },
+  "9": {
+    "correct": 44,
+    "correct_per_minute": 1.233,
+    "count": 48,
+    "cutoffs": 0,
+    "joint": 42,
+    "parsed": 48,
+    "parsed_trace": 48,
+    "prefix": [
+      46,
+      45,
+      45,
+      45,
+      44,
+      42,
+      42,
+      42,
+      42
+    ],
+    "seconds": 2141.253,
+    "tokens": 17162
+  }
+}

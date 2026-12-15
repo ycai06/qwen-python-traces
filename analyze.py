@@ -9,16 +9,19 @@ from study import schedule, validate
 
 TRACE_ARMS = ("table", "compact", "state", "equation", "rows")
 ANSWER = re.compile(r"ANSWER: *([0-9]{1,4})")
-TRACE = re.compile(r"TRACE: *([0-9]{1,4}(?: *, *[0-9]{1,4}){4})")
+TRACE = {
+    n: re.compile(r"TRACE: *([0-9]{1,4}(?: *, *[0-9]{1,4}){" + str(n - 1) + "})")
+    for n in (3, 5, 9)
+}
 
 
-def parse_output(record):
+def parse_output(record, n=5):
     arm = record["arm"]
     lines = record["output"].strip().splitlines() if record["stop"] == "stop" else []
     answer = ANSWER.fullmatch(lines[-1].strip()) if lines else None
     nonempty = [line.strip() for line in lines if line.strip()]
     trace = (
-        TRACE.fullmatch(nonempty[-2])
+        TRACE[n].fullmatch(nonempty[-2])
         if arm in TRACE_ARMS and len(nonempty) > 1
         else None
     )
@@ -28,7 +31,7 @@ def parse_output(record):
 
 def grade(record, row):
     arm = record["arm"]
-    answer, values, adjacent = parse_output(record)
+    answer, values, adjacent = parse_output(record, len(row["trace"]))
     target = row["trace"][0] if arm == "single" else row["answer"]
     correct = bool(answer and int(answer[1]) == target)
     result = {
@@ -45,7 +48,7 @@ def grade(record, row):
             trace_adjacent=int(adjacent),
             joint=int(correct and values == row["trace"]),
         )
-        for i in range(1, 6):
+        for i in range(1, len(row["trace"]) + 1):
             result[f"prefix_{i}"] = int(values[:i] == row["trace"][:i])
     return result
 
@@ -68,7 +71,8 @@ def paired(left, right, challenger="table", baseline="direct"):
 
 
 def validated_records(args):
-    records = args.path.read_text().splitlines()
+    with args.path.open(encoding="utf-8", newline="\n") as stream:
+        records = stream.readlines()
     jobs = list(schedule(args.split, args.count, args.arms, getattr(args, "offset", 0)))
     if len(records) != len(jobs):
         raise ValueError(f"Expected {len(jobs)} responses, found {len(records)}")
@@ -89,6 +93,10 @@ def load_groups(args):
 
 
 def analyze(args):
+    if args.split == "lengths":
+        from lengths import length_summary
+
+        return length_summary(validated_records(args))
     return summarize(*load_groups(args))
 
 
