@@ -52,7 +52,40 @@ def holdout():
     }
 
 
+def repeatability():
+    """Compare same-server responses by request hash, excluding time from matching."""
+    test_arms = ["direct", "table", "rows"]
+    comparisons = {
+        "dev": (
+            inputs("state-rows.jsonl", ["rows"]),
+            inputs("dev-repeat.jsonl", ["rows"], count=16),
+        ),
+        "holdout": (
+            inputs("state-test.jsonl", test_arms, "test", 180, 20),
+            inputs("repeat.jsonl", test_arms, "test", 16, 20),
+        ),
+    }
+    report = {}
+    for name, (original, repeat) in comparisons.items():
+        reference = {
+            r["request"]: (r["output"], r["stop"])
+            for _, r in validated_records(original)
+        }
+        replies = [r for _, r in validated_records(repeat)]
+        report[name] = {
+            "count": len(replies),
+            "same_text_and_stop": sum(
+                reference[r["request"]] == (r["output"], r["stop"]) for r in replies
+            ),
+        }
+    return report
+
+
 if __name__ == "__main__":
     print(
-        json.dumps({"screen": screen(), "holdout": holdout()}, sort_keys=True, indent=2)
+        json.dumps(
+            {"screen": screen(), "holdout": holdout(), "repeats": repeatability()},
+            sort_keys=True,
+            indent=2,
+        )
     )

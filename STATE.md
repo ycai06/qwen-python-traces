@@ -83,6 +83,12 @@ The [length experiment](results/state/lengths.jsonl) used 48 new base programs a
 
 The first three predictions agreed on 45 of 48 matched three- and nine-step pairs. The first five agreed on 46 of 48 five- and nine-step pairs. Agreement includes shared errors. Longer inputs and changed instructions can both affect the output. This small exploratory sample provides limited evidence about length generalization.
 
+## Repeatability
+
+The first 16 holdout programs were rerun with all three prompts, followed by the first 16 development programs with the short table. All [48 holdout replies](results/state/repeat.jsonl) and [16 development replies](results/state/dev-repeat.jsonl) reproduced the original text and stop reason exactly. This tests a single server, checkpoint and decoding configuration. Repeats are excluded from all accuracy and efficiency estimates.
+
+Across the development screen, holdout, length check and repeats, the server reported 1,048 completed responses and 283,564 generated tokens. The sum of completed request times was 35,530 seconds. Warmup and the aborted request are excluded.
+
 ## Reproduce
 
 Use the offline commands in the [README](README.md). To regenerate responses, use Linux with Python 3.11+, llama.cpp b12977-1579b0254 and Qwen4-35B-A3B UD-Q4_K_XL. Set `QWEN_GGUF` to the first shard and `LLAMA_SERVER` to the binary if it is outside PATH. Run `./serve_cpu.sh --dry-run` to inspect paths and `./serve_cpu.sh` to start the local server. Warm it up with one unrelated request. Then use a separate terminal in the repository root.
@@ -96,6 +102,8 @@ python3 study.py runs/state-test.jsonl --run "$label" --split test --offset 20 -
 python3 analyze.py runs/state-test.jsonl --run "$label" --split test --offset 20 --count 180 --arms direct table rows
 python3 study.py runs/state-lengths.jsonl --run "$label" --split lengths --count 48 --arms rows
 python3 analyze.py runs/state-lengths.jsonl --run "$label" --split lengths --count 48 --arms rows
+python3 study.py runs/state-repeat.jsonl --run "$label" --split test --offset 20 --count 16 --arms direct table rows
+python3 study.py runs/state-dev-repeat.jsonl --run "$label" --count 16 --arms rows
 ```
 
 A run label describes the operator's setup. A request hash validates the payload, without attesting to server identity. Start with fresh paths or repeat the same command to resume. The Linux runner locks the output file against cooperating writers and syncs each completed line to disk. Keep the file in place while it is open. An interrupted in-flight request may run again. Inspect any unterminated last line before resuming.
