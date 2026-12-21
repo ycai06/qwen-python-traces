@@ -76,3 +76,7 @@ The proposed pilot targets the final attention layer's query and value projectio
 ## Why two scores?
 
 For the first development example the trace response ended in the right integer after predicting the wrong first four values. Counting only the final answer hides this failure. `python3 controls.py` checks the whole prefix at each step and compares against simple post-hoc guesses. The uniform guess uses the known range from zero through modulus minus one. Its expected count is the sum of reciprocal moduli. This is a diagnostic, not a statistical significance test.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
